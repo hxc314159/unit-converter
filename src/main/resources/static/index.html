@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>全能单位转换器</title>
+    <style>
+        /* 简单的 CSS 样式，让页面好看一点 */
+        body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 50px; background-color: #f0f2f5; }
+        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 400px; }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #666; }
+        select, input { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 5px; }
+        button { width: 100%; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 20px; font-size: 20px; text-align: center; color: #28a745; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📏 全能单位转换器</h2>
+
+    <div class="form-group">
+        <label>选择类型：</label>
+        <select id="typeSelector" onchange="updateUnits()">
+            <option value="length">📏 长度 (Length)</option>
+            <option value="weight">⚖️ 重量 (Weight)</option>
+            <option value="temperature">🌡️ 温度 (Temperature)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>输入数值：</label>
+        <input type="number" id="inputValue" placeholder="请输入数字" value="1">
+    </div>
+
+    <div class="form-group">
+        <label>从 (From)：</label>
+        <select id="fromUnit"></select>
+    </div>
+    <div class="form-group">
+        <label>到 (To)：</label>
+        <select id="toUnit"></select>
+    </div>
+
+    <button onclick="convert()">开始转换</button>
+    <div id="result">结果将显示在这里</div>
+</div>
+
+<script>
+    // 定义不同类型对应的单位列表
+    const units = {
+        length: ['km', 'm', 'cm', 'mm', 'inch'],
+        weight: ['kg', 'g', 'mg', 'lb', 'oz'],
+        temperature: ['celsius', 'fahrenheit', 'kelvin']
+    };
+
+    // 页面加载时初始化单位下拉框
+    window.onload = updateUnits;
+
+    function updateUnits() {
+        const type = document.getElementById('typeSelector').value;
+        const list = units[type];
+
+        const fromSelect = document.getElementById('fromUnit');
+        const toSelect = document.getElementById('toUnit');
+
+        // 清空旧选项
+        fromSelect.innerHTML = '';
+        toSelect.innerHTML = '';
+
+        // 填充新选项
+        list.forEach(u => {
+            fromSelect.add(new Option(u, u));
+            toSelect.add(new Option(u, u));
+        });
+    }
+
+    // 核心转换函数：点击按钮时触发
+    async function convert() {
+        const type = document.getElementById('typeSelector').value;
+        const value = document.getElementById('inputValue').value;
+        const from = document.getElementById('fromUnit').value;
+        const to = document.getElementById('toUnit').value;
+
+        // 1. 根据类型，决定调用后端的哪个接口 (Controller)
+        let apiUrl = '';
+        if (type === 'length') apiUrl = '/convertLength';
+        else if (type === 'weight') apiUrl = '/convertWeight';
+        else if (type === 'temperature') apiUrl = '/convertTemperate';
+
+        // 2. 拼接完整的 URL
+        const fullUrl = `${apiUrl}?from=${from}&to=${to}&value=${value}`;
+
+        try {
+            // 3. 发送请求给后端 (fetch)
+            const response = await fetch(fullUrl);
+            if (!response.ok) throw new Error('转换失败');
+
+            const result = await response.text();
+
+            // 4. 显示结果
+            document.getElementById('result').innerText = `结果：${result} ${to}`;
+        } catch (error) {
+            document.getElementById('result').innerText = "❌ 出错了，请检查输入";
+            console.error(error);
+        }
+    }
+</script>
+
+</body>
+</html>
